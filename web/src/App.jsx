@@ -20,6 +20,7 @@ import { Workplace } from './pages/Workplace'
 import { Joining } from './pages/Joining'
 import { Practice } from './pages/Practice'
 import { Profile } from './pages/Profile'
+import { Company } from './pages/Company'
 
 function Boot({ children }) {
   const { loading, error, load } = useKnack()
@@ -93,6 +94,7 @@ export default function App() {
               <Route path="/joining" element={<Joining />} />
               <Route path="/practice" element={<Practice />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/company" element={<Company />} />
             </Route>
           </Route>
 

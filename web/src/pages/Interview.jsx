@@ -144,10 +144,25 @@ function Overview({ state, onMock, onStart, busy, error, practice, company }) {
 
   return (
     <>
-      <PageHead eyebrow={practice ? 'Practice · nothing at stake' : state.role} title="Interview prep">
-        Five rounds against interviewers who have read your file. Do the mock first, then the real thing.
-        {company ? ` You are applying at ${company}.` : ''}
+      <PageHead eyebrow={practice ? 'Practice · nothing at stake' : 'Step 2 of 6'} title="Interview rounds">
+        Five rounds against interviewers who have read your file. Each round has a short mock first, then the real
+        thing.{company ? ` You are applying at ${company} for ${state.role}.` : ''}
       </PageHead>
+
+      {state.hr && (
+        <Card className="mb-5">
+          <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ember">{state.hr.company} HR rounds</p>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-dim">
+            They screen for {state.hr.looksFor}. <span className="font-bold text-text">{state.hr.expects}</span>
+          </p>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-faint">
+            Each round opens with one of their real questions, marked “Asked at {state.hr.company}”.{' '}
+            <Link to="/company" className="font-bold text-ember-hi hover:underline">
+              See them all
+            </Link>
+          </p>
+        </Card>
+      )}
 
       <Card className="mb-5">
         <div className="flex items-baseline justify-between">
@@ -495,6 +510,14 @@ function Round({ run, onFinish, submitting, error, onQuit }) {
               <p className="text-[11.5px] font-bold text-faint">
                 {run.interviewer ? `${run.interviewer.name} · ${run.interviewer.title}` : 'The interviewer'}
               </p>
+              {q.asked && (
+                <p className="mt-2">
+                  <Pill active dot={false}>
+                    Asked at {q.asked.company}
+                    {q.asked.category ? ` · ${q.asked.category}` : ''}
+                  </Pill>
+                </p>
+              )}
               <p className="mt-1.5 text-[16px] font-semibold leading-[1.6] text-text">{q.text}</p>
               {q.hint && (
                 <p className="mt-3 border-t-2 border-hair pt-3 text-[12.5px] leading-relaxed text-faint">

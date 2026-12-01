@@ -22,6 +22,8 @@ import {
   mockDoneLevels,
 } from '../interview.js'
 import { recordStat } from '../personalise.js'
+import { companyById } from '../companies.js'
+import { researchFor, companyQuestionFor } from '../research.js'
 import {
   levelFor,
   localDate,
@@ -52,7 +54,21 @@ const COMPANY = {
 }
 
 const roleFor = (user) => ROLE_TITLE[user.targetRole] ?? 'Graduate Engineer'
-const companyFor = (user) => COMPANY[user.workSetting] ?? 'a software company'
+
+/** The company they chose, by name; before choosing, the kind they said they want. */
+const companyFor = (user) => {
+  const c = user.simCompanyId ? companyById(user.simCompanyId) : null
+  if (c) return c.real ? c.full ?? c.name : user.simCompany ?? c.name
+  return COMPANY[user.workSetting] ?? 'a software company'
+}
+
+/** What this company's HR round listens for, when the research covers it. */
+const hrNoteFor = (user) => {
+  const hr = researchFor(user.simCompanyId)?.hr
+  return hr ? { company: companyFor(user), looksFor: hr.looksFor, expects: hr.expects } : null
+}
+
+const runsAt = db.prepare('SELECT COUNT(*) AS n FROM interview_runs WHERE userId = ? AND level = ?')
 
 const dossierFor = (user) => ({
   profile: profileBrief(user),
@@ -104,6 +120,7 @@ interviewRouter.get('/', (req, res) => {
     ...interviewProgress(req.user),
     role: roleFor(req.user),
     company: companyFor(req.user),
+    hr: hrNoteFor(req.user),
     hasResume: !!req.user.resumeUpdatedAt,
     questionsPerRound: QUESTIONS_PER_ROUND,
     history: historyRows.all(req.user.id, 10),
@@ -175,11 +192,29 @@ interviewRouter.post('/start', async (req, res, next) => {
       ...dossierFor(user),
     })
 
+    /*
+     * The company's own question for this round goes first, word for word, so
+     * a student aiming at Infosys or TCS hears it the way it is asked there.
+     * It replaces the last generated one, so the round stays three questions.
+     */
+    const own = companyQuestionFor(user.simCompanyId, level, runsAt.get(user.id, level).n)
+    const hr = hrNoteFor(user)
+    const questions = own
+      ? [
+          {
+            text: own.text,
+            hint: /STAR/.test(hr?.expects ?? '') ? 'Use STAR: situation, task, action, result.' : 'One real example, told calmly and in order.',
+            asked: { company: user.simCompany ?? companyFor(user), category: own.category },
+          },
+          ...generated.questions.filter((q) => q.text !== own.text),
+        ].slice(0, QUESTIONS_PER_ROUND)
+      : generated.questions
+
     const runId = stash({
       userId: user.id,
       level,
       practice: req.body?.practice === true,
-      questions: generated.questions,
+      questions,
       source: generated.source,
     })
 
@@ -191,7 +226,8 @@ interviewRouter.post('/start', async (req, res, next) => {
       role: roleFor(user),
       company: companyFor(user),
       opener: generated.opener,
-      questions: generated.questions,
+      questions,
+      hr,
       source: generated.source,
       offlineNote: generated.offlineNote ?? null,
       usedResume: !!user.resumeUpdatedAt,
@@ -242,6 +278,7 @@ interviewRouter.post('/submit', async (req, res, next) => {
       round,
       role: roleFor(before),
       pairs,
+      hr: hrNoteFor(before),
       ...dossierFor(before),
     })
 

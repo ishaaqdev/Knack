@@ -52,6 +52,18 @@ Scenarios are personalised from four independent sources:
   Each has a description, headcount, turnover, how it usually hires graduates and
   what is open. Numbers are rounded and tagged by year; **openings are simulated
   and labelled so**.
+- **A full prep guide for Infosys and TCS** (`research.js`): history, values,
+  how decisions get made, how each runs its group discussion and what the
+  evaluators listen for, the HR questions each asks (word for word, grouped by
+  category), and the fresher tracks with their pay (Infosys SE, DSE, PP; TCS
+  Ninja, Digital, Prime). It is not just a page to read: aim at either and the
+  discussion uses its topics and is checked against its rubric, every interview
+  round opens with one of its real questions, and the offer lands inside the
+  track's pay range. See [Infosys and TCS](#infosys-and-tcs).
+- **Demo mode.** On by default: every step and level is open, a strip at the
+  top jumps to any of the six steps, and the landing page has a **Try the demo**
+  button that signs into a ready-made student account. See
+  [Demo mode](#demo-mode).
 - **People you can read.** The five people in a group discussion each have a
   profile (background, strengths, tell, how they speak), speak one at a time in a
   drawn avatar, and the **mood of the room** sits beside the table: tension,
@@ -140,9 +152,16 @@ npm run dev
 | **App** | **http://localhost:5173** |
 | API | http://127.0.0.1:5190 (loopback only) |
 
-**4 — Sign up**, answer the eight onboarding questions, and you start at the
-group discussion. Optionally add a resume and a GitHub username on the Profile
-page — both make the scenarios and the interview specific to you.
+**4 — Sign up**, answer the onboarding questions, pick a company on the
+**Company** tab, and you start at the group discussion. Or press **Try the
+demo** for a ready-made account with every step open. Optionally add a resume
+and a GitHub username on the Profile page — both make the scenarios and the
+interview specific to you.
+
+The app has five tabs: **Home** (your next step and the six-step strip),
+**Journey** (the full map, attributes, people and badges), **Company** (who you
+are preparing for), **Practice** (the same rooms with nothing at stake, plus
+the two-minute skill drills) and **Profile**.
 
 Testing on a phone? The Vite dev server binds `0.0.0.0`, so open
 `http://<your-lan-ip>:5173` on any device on the same Wi-Fi. `/api` is proxied
@@ -157,6 +176,28 @@ npm run build && npm start   # everything on http://localhost:5190
 
 > On npm 11+, `better-sqlite3` needs its native binary approved once:
 > `cd server && npm approve-scripts better-sqlite3 && npm rebuild better-sqlite3`
+
+### Demo mode
+
+On by default, so the whole journey can be shown in one sitting:
+
+- **Try the demo** on the landing page (or the login page) signs into a
+  ready-made account: a final-year ISE student aiming at Infosys, Systems
+  Engineer track. It has no password, so that button is the only way in, and it
+  is the same account every time.
+- A **Demo mode** strip under the header jumps to any of the six steps. The
+  server moves the career there first (discussion cleared, rounds open, a
+  company and a team, the offer written and accepted for Full-time), so every
+  page finds what it expects. Nothing already earned is deleted.
+- All five interview rounds are open with no mock first, and any internship
+  level from 5 to 30 can be played from the office.
+
+Scores, feedback and attributes are the real ones; only the gates are open.
+Turn it off in **Profile, Demo mode** for real practice, where a discussion at
+6/10 opens the interview, each round opens the next and level 30 brings the
+offer. `KNACK_DEMO=1` or `KNACK_DEMO=0` in `server/.env` pins it either way and
+locks the switch. Accounts listed in `KNACK_ADMIN_EMAILS` have the same open
+access whether demo mode is on or off.
 
 ### Offline mode
 
@@ -185,7 +226,13 @@ node server/scripts/smoke.mjs      # in another: 37 end-to-end checks, give or t
 
 The smoke script signs up a throwaway account and walks onboarding, the
 companies, the mock gate, the training profile and the offline lock. It leaves
-that account in the local database.
+that account in the local database. Run it with `KNACK_DEMO=0`, because it
+checks that the gates are shut.
+
+```bash
+KNACK_DB=/tmp/knack-check.db KNACK_OFFLINE=1 KNACK_DEMO=1 PORT=5196 node server/src/index.js
+node server/scripts/demo-check.mjs http://127.0.0.1:5196    # 44 checks: demo mode and the Infosys and TCS data
+```
 
 Two more scripts back the numbers in the paper, and both can be rerun:
 
@@ -215,6 +262,31 @@ returning 404; if the chain in `server/.env` stops working, replace it from the
 current free list at [openrouter.ai/models](https://openrouter.ai/models?q=free).
 Adding $10 of credit raises the limit to 1000/day and is not consumed by
 `:free` models.
+
+---
+
+## Infosys and TCS
+
+The team's research report on the two largest campus recruiters is in
+`server/src/research.js`, and it changes what happens, not just what is shown:
+
+| Piece | Infosys | TCS | Where it is used |
+|---|---|---|---|
+| Values | C-LIFE: Client Value, Leadership by Example, Integrity and Transparency, Fairness, Excellence | Integrity, Responsibility, Excellence, Pioneering, Unity | Company page |
+| Group discussion | 8 to 10 candidates, 15 minutes: 2 to prepare, 10 to discuss, 3 to summarise. Listens for initiation, constructive collaboration, active listening, summarising | Often a communication round: email writing plus an extempore or short GD. Listens for polite demeanour, clear speech, plain language, logical structure, respect for peers | Topics come from the company's bank first; the assessor is told the rubric; the debrief shows a checklist against it |
+| HR interview | 9 questions in 3 categories; STAR answers expected | 8 questions in 3 categories | Each of the five rounds opens with one, marked "Asked at …", and the debrief credits the structure the company expects |
+| Fresher tracks | Systems Engineer 3.6–4.0, Digital Specialist Engineer 6.5–8.0, Power Programmer 9.5–11.0 LPA | Ninja 3.36–3.6, Digital 7.0–7.5, Prime 9.0–11.0 LPA | Picked with the company; the offer lands inside the band, placed by performance, and the first grade carries the track's title |
+
+Two statements in the report were corrected against the companies' own
+material: Infosys calls its values C-LIFE (the report had C-I-V-E-S), and the
+Tata Group's current values have Pioneering where the report had the older
+Understanding. Its headcount and revenue were older than those already in
+`companies.js`, and its TCS incorporation year could not be confirmed, so
+neither was used. Pay ranges change every year and the app says so.
+
+The discussion panel matches the report's archetypes: Rohit is the aggressive
+interrupter and Sneha the diplomatic bridge-builder, alongside Anjali, Vikram
+and Imran.
 
 ---
 
@@ -249,6 +321,7 @@ server/src/
   characters.js     Persistent colleagues, relationships, what they remember
   consequences.js   Decisions scheduled now and fired several levels later
   companies.js      Sixteen companies: profile, hiring steps, simulated openings
+  research.js       Infosys and TCS in depth: values, GD format and rubric, HR questions, tracks and pay
   career.js         The six-phase spine, gates, bands, objective, challenges
   workplace.js      Rooms, the shape of a day, company evolution, day summary
   offer.js          Compensation, the review, negotiation outcomes, promotion

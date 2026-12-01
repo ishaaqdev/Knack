@@ -590,10 +590,10 @@ export async function generateInterview({ round, role, company, profile, resume,
   }
 }
 
-export async function debriefInterview({ round, role, profile, resume, portfolio, pairs }) {
+export async function debriefInterview({ round, role, profile, resume, portfolio, pairs, hr = null }) {
   try {
     const { data, model } = await askForJson(
-      withVoice(interviewDebriefPrompt({ round, role, profile, resume, portfolio, pairs })),
+      withVoice(interviewDebriefPrompt({ round, role, profile, resume, portfolio, pairs, hr })),
       {
         temperature: 0.3,
         maxTokens: 1600,
@@ -689,10 +689,10 @@ export async function gdTurn({
   }
 }
 
-export async function evaluateGd({ topic, frame, transcript, contributions, profile }) {
+export async function evaluateGd({ topic, frame, transcript, contributions, profile, rubric = null }) {
   try {
     const { data, model } = await askForJson(
-      withVoice(gdEvaluationPrompt({ topic, frame, transcript, contributions, profile })),
+      withVoice(gdEvaluationPrompt({ topic, frame, transcript, contributions, profile, rubric })),
       {
         temperature: 0.3,
         maxTokens: 900,

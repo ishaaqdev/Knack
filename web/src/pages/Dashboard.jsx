@@ -1,14 +1,127 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import { useKnack } from '../store/useKnack'
 import { Button, Card, Empty, Page, Pill, SectionLabel, SkillBar } from '../components/primitives'
-import { Gauge } from '../components/Ring'
 import { Insight } from '../components/Insight'
-import { NextStep } from '../components/TrainingProfile'
-import { CountUp } from '../components/CountUp'
-import { TRACK_ICONS, IconArrowRight, IconBriefcase, IconCheck, IconFlame } from '../components/Icons'
+import { TRACK_ICONS, IconArrowRight, IconBuilding, IconCheck, IconFlame, IconLock } from '../components/Icons'
 import { SkillBar as Bar } from '../components/primitives'
-import { relativeDate, useReducedMotion } from '../lib/ui'
+import { cx, relativeDate } from '../lib/ui'
+import { STEPS, band, stepFor, stepIndex, useJump } from '../lib/journey'
+
+/* --------------------------------------------------------- the next step -- */
+
+/**
+ * The one thing to do next, on the journey. Everything else on this screen is
+ * a report; this is the action.
+ */
+function NextStepCard({ career }) {
+  const navigate = useNavigate()
+  const step = stepFor(career.phase)
+  const objective = career.objective
+  const company = career.company
+
+  return (
+    <Card hot className="relative overflow-hidden">
+      <div
+        className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full opacity-20 blur-3xl"
+        style={{ background: 'var(--color-ember)' }}
+      />
+      <p className="relative text-[11px] font-extrabold uppercase tracking-[0.14em] text-ember">
+        Step {step.n} of 6 · {step.name}
+      </p>
+      <h2 className="relative mt-1.5 font-display text-[21px] font-bold leading-snug">
+        {objective?.text ?? step.cta}
+      </h2>
+
+      <Link
+        to="/company"
+        className="relative mt-3 flex items-center gap-2.5 rounded-tile border-2 border-line bg-black/25 px-3.5 py-2.5 transition-colors hover:border-ember/60"
+      >
+        <IconBuilding size={16} className="shrink-0 text-ember-hi" />
+        {company ? (
+          <span className="min-w-0 flex-1 truncate text-[13px] text-dim">
+            Aiming at <span className="font-bold text-text">{company.name}</span>
+            {career.track ? ` · ${career.track.title} · ${band(career.track.ctc)}` : career.role ? ` · ${career.role.name}` : ''}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 text-[13px] text-dim">
+            <span className="font-bold text-text">Pick a company first</span> so the topics and questions match it.
+          </span>
+        )}
+        <IconArrowRight size={15} className="shrink-0 text-faint" />
+      </Link>
+
+      <Button size="lg" className="relative mt-4 w-full" onClick={() => navigate(objective?.to ?? step.to)}>
+        {step.cta}
+        <IconArrowRight size={17} />
+      </Button>
+    </Card>
+  )
+}
+
+/**
+ * The six steps in a row. Done ones are ticked, the current one glows, and
+ * the rest are locked unless demo mode has opened them.
+ */
+function JourneyStrip({ career }) {
+  const navigate = useNavigate()
+  const { jump, busy } = useJump()
+  const at = stepIndex(career.phase)
+
+  return (
+    <section>
+      <SectionLabel
+        right={
+          <Link to="/career" className="text-[12px] font-medium text-dim transition-colors hover:text-ember">
+            Full map
+          </Link>
+        }
+      >
+        Your journey
+      </SectionLabel>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {STEPS.map((s, i) => {
+          const done = i < at
+          const current = i === at
+          const open = done || current || career.admin
+          return (
+            <button
+              key={s.id}
+              type="button"
+              disabled={!open || busy !== null}
+              onClick={() => (current || done ? navigate(s.id === 'joining' ? '/career' : s.to) : jump(s.id))}
+              className={cx(
+                'flex flex-col items-start rounded-tile border-2 px-3 py-2.5 text-left transition-colors',
+                current
+                  ? 'border-ember bg-ember/15'
+                  : done
+                    ? 'border-ember/40 bg-raised hover:border-ember'
+                    : open
+                      ? 'border-line bg-raised hover:border-ember/60'
+                      : 'cursor-not-allowed border-hair bg-surface opacity-60'
+              )}
+              title={open ? `Open ${s.name}` : 'Clear the step before this one to open it'}
+            >
+              <span
+                className={cx(
+                  'stat grid h-6 w-6 place-items-center rounded-full text-[11.5px] font-bold',
+                  done ? 'bg-ember-hi text-[#160c05]' : current ? 'bg-ember text-[#160c05]' : 'border-2 border-line text-faint'
+                )}
+              >
+                {done ? <IconCheck size={13} /> : open ? s.n : <IconLock size={11} />}
+              </span>
+              <span className={cx('mt-1.5 text-[12.5px] font-bold leading-tight', current ? 'text-ember-hi' : 'text-text')}>
+                {s.short}
+              </span>
+              <span className="text-[10.5px] font-semibold text-faint">
+                {done ? 'Done' : current ? 'You are here' : open ? 'Open' : 'Locked'}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
 
 /* ------------------------------------------------------- today's status --- */
 
@@ -54,7 +167,8 @@ function TodayCard({ user }) {
   const done_ = state.tone === 'done'
 
   return (
-    <Card hot={!done_} className="relative overflow-hidden">
+    <Card className="relative overflow-hidden">
+      <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-faint">Two-minute skill drill</p>
       {risk && (
         <div
           className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-20 blur-3xl"
@@ -81,93 +195,12 @@ function TodayCard({ user }) {
         </div>
       </div>
 
-      {/* Exactly one action — never leave the user wondering what to click. */}
-      <Button
-        size="lg"
-        variant={done_ ? 'quiet' : 'primary'}
-        className="mt-4 w-full"
-        onClick={() => navigate('/tracks')}
-      >
+      <Button variant="quiet" className="mt-4 w-full" onClick={() => navigate('/tracks')}>
         {state.cta}
         <IconArrowRight size={17} />
       </Button>
     </Card>
   )
-}
-
-/* ------------------------------------------------------------- readiness -- */
-
-function ReadinessCard({ user }) {
-  const reduced = useReducedMotion()
-  const r = user.readinessScore
-  const profile = user.professionalIndex ?? null
-  const badges = user.badgeCount ?? 0
-  const verdict =
-    r >= 75 ? 'Interview-ready' : r >= 50 ? 'Coming together' : r >= 25 ? 'Early days' : 'Just started'
-
-  return (
-    <Card className="flex items-center gap-4 py-6 xs:gap-5">
-      <Gauge value={r / 100} size={118} stroke={7.5}>
-        <div className="flex flex-col items-center">
-          <CountUp to={r} from={0} duration={1.2} className="stat text-[34px] font-bold leading-none" />
-        </div>
-      </Gauge>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-faint">
-          Readiness
-        </p>
-        <motion.p
-          initial={reduced ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: reduced ? 0 : 0.9 }}
-          className="mt-1 font-display text-[17px] font-semibold text-ember"
-        >
-          {verdict}
-        </motion.p>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-faint">
-          The average of your three track scores. Breadth counts — an untouched track holds it down.
-        </p>
-
-        {profile !== null && (
-          <div className="mt-3.5 flex items-center gap-4 border-t border-hair pt-3">
-            <span className="text-[12px] text-faint">
-              Profile <span className="stat text-dim">{profile}</span>
-            </span>
-            <span className="text-[12px] text-faint">
-              Badges <span className="stat text-dim">{badges}</span>
-            </span>
-          </div>
-        )}
-      </div>
-    </Card>
-  )
-}
-
-const PHASE_LABEL = {
-  gd: 'Group discussion',
-  interview: 'Interview rounds',
-  joining: 'You got the internship',
-  internship: 'On the job',
-  offer: 'The offer',
-  fulltime: 'Full-time',
-}
-
-const PHASE_BLURB = (career, interview) => {
-  switch (career.phase) {
-    case 'gd':
-      return 'Five candidates, one motion. Clear it to reach the interview.'
-    case 'interview':
-      return `${interview.cleared} of ${interview.maxLevel} rounds cleared.`
-    case 'joining':
-      return 'Meet the people you will be working with.'
-    case 'internship':
-      return `Level ${career.internship.level} of ${career.internship.end}.`
-    case 'offer':
-      return 'Performance review, then a number you can argue with.'
-    default:
-      return 'Keep going.'
-  }
 }
 
 /* ------------------------------------------------------------- page ------- */
@@ -176,10 +209,8 @@ export function Dashboard() {
   const user = useKnack((s) => s.user)
   if (!user) return null
 
-  const interview = user.interview ?? { totalRuns: 0, cleared: 0, unlocked: 1, maxLevel: 5, readiness: 0 }
   const career = user.career ?? { phase: 'gd', internship: { level: 5, end: 30 } }
   const weak = (user.weakestAttributes ?? []).slice(0, 3)
-  const objective = career.objective
 
   return (
     <Page>
@@ -192,87 +223,10 @@ export function Dashboard() {
         </h1>
       </div>
 
-      <div className="space-y-4">
-        <TodayCard user={user} />
+      <div className="space-y-5">
+        <NextStepCard career={career} />
+        <JourneyStrip career={career} />
         <Insight insight={user.insight} compact />
-        <NextStep next={user.training?.next} />
-        <ReadinessCard user={user} />
-
-        {/* tracks */}
-        <section>
-          <SectionLabel
-            right={
-              <Link
-                to="/tracks"
-                className="text-[12px] font-medium text-dim transition-colors hover:text-ember"
-              >
-                All tracks
-              </Link>
-            }
-          >
-            Skill by track
-          </SectionLabel>
-
-          <Card className="space-y-4">
-            {user.tracks.map((t, i) => {
-              const Icon = TRACK_ICONS[t.id]
-              return (
-                <Link key={t.id} to={`/quest/${t.id}`} className="group block">
-                  <div className="mb-2 flex items-center gap-2.5">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-hair bg-raised text-faint transition-colors group-hover:border-ember/35 group-hover:text-ember">
-                      <Icon size={15} />
-                    </span>
-                    <span className="flex-1 truncate text-[13.5px] font-medium">{t.name}</span>
-                    {t.attempts === 0 && <Pill dot={false}>New</Pill>}
-                    <span className="stat text-[14px] font-semibold text-text">{t.score}</span>
-                  </div>
-                  <SkillBar value={t.score} delay={0.1 + i * 0.08} muted={t.attempts === 0} />
-                </Link>
-              )
-            })}
-          </Card>
-        </section>
-
-        {/*
-          * One sentence saying what to do today.
-          *
-          * The design document asks for a current objective, and it is the
-          * thing a dashboard is actually for: everything else here is a report.
-          */}
-        {objective && (
-          <section>
-            <SectionLabel>Current objective</SectionLabel>
-            <Link to={objective.to} className="card card-tap flex items-center gap-3.5 p-5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ember/40 text-ember">
-                <IconCheck size={17} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">
-                  {objective.label}
-                </p>
-                <p className="mt-1 text-[14px] leading-relaxed">{objective.text}</p>
-              </div>
-              <IconArrowRight size={17} className="shrink-0 text-faint" />
-            </Link>
-          </section>
-        )}
-
-        {/* the career — one phase, one next action */}
-        <section>
-          <SectionLabel>Your career</SectionLabel>
-          <Link to="/career" className="card card-tap group flex items-center gap-3.5 p-5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ember/40 text-ember">
-              <IconBriefcase size={17} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-[15px] font-semibold">{PHASE_LABEL[career.phase]}</p>
-              <p className="mt-0.5 text-[12.5px] leading-relaxed text-dim">
-                {PHASE_BLURB(career, interview)}
-              </p>
-            </div>
-            <IconArrowRight size={17} className="shrink-0 text-faint" />
-          </Link>
-        </section>
 
         {/* the three attributes most in need of work */}
         {weak.length > 0 && (
@@ -306,6 +260,40 @@ export function Dashboard() {
           </section>
         )}
 
+        {/* the daily drills: separate from the journey, and secondary to it */}
+        <section>
+          <SectionLabel
+            right={
+              <Link to="/tracks" className="text-[12px] font-medium text-dim transition-colors hover:text-ember">
+                All drills
+              </Link>
+            }
+          >
+            Daily practice
+          </SectionLabel>
+          <div className="space-y-3">
+            <TodayCard user={user} />
+            <Card className="space-y-4">
+              {user.tracks.map((t, i) => {
+                const Icon = TRACK_ICONS[t.id]
+                return (
+                  <Link key={t.id} to={`/quest/${t.id}`} className="group block">
+                    <div className="mb-2 flex items-center gap-2.5">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-hair bg-raised text-faint transition-colors group-hover:border-ember/35 group-hover:text-ember">
+                        <Icon size={15} />
+                      </span>
+                      <span className="flex-1 truncate text-[13.5px] font-medium">{t.name}</span>
+                      {t.attempts === 0 && <Pill dot={false}>New</Pill>}
+                      <span className="stat text-[14px] font-semibold text-text">{t.score}</span>
+                    </div>
+                    <SkillBar value={t.score} delay={0.1 + i * 0.08} muted={t.attempts === 0} />
+                  </Link>
+                )
+              })}
+            </Card>
+          </div>
+        </section>
+
         {/* recent */}
         <section>
           <SectionLabel
@@ -326,12 +314,7 @@ export function Dashboard() {
           {user.recent.length === 0 ? (
             <Empty
               title="Nothing here yet"
-              body="Your first quest takes two minutes. Finish one and it shows up here."
-              action={
-                <Button as={Link} to="/tracks">
-                  Start a quest <IconArrowRight size={16} />
-                </Button>
-              }
+              body="Finish a discussion, a round or a drill and it shows up here."
             />
           ) : (
             <Card className="divide-y divide-hair p-0">

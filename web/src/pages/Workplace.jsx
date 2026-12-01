@@ -434,6 +434,7 @@ export function Workplace() {
   // Admin only: the level whose band the next day is played in. null means the real one.
   const [adminLevel, setAdminLevel] = useState(() => Number(params.get('level')) || null)
   const applyResult = useKnack((s) => s.applyResult)
+  const access = useKnack((s) => s.user?.access)
 
   const [state, setState] = useState(null)
   const [day, setDay] = useState(null)
@@ -545,7 +546,7 @@ export function Workplace() {
           body={error ?? 'The office opens once you have cleared the interview and joined the company.'}
           action={
             <Button as={Link} to="/career">
-              See your career <IconArrowRight size={16} />
+              See your journey <IconArrowRight size={16} />
             </Button>
           }
         />
@@ -647,7 +648,9 @@ export function Workplace() {
 
       {state.admin && (
         <Card className="mb-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ember">Admin · play a level</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ember">
+            {access === 'admin' ? 'Admin' : 'Demo mode'} · play any level
+          </p>
           <p className="mt-1.5 mb-3 text-[12.5px] leading-relaxed text-dim">
             {adminLevel
               ? `Today is played at level ${adminLevel}: ${state.levels.bands.find((b) => adminLevel >= b.from && adminLevel <= b.to)?.name}.`

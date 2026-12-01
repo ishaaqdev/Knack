@@ -87,6 +87,7 @@ careerRouter.post('/company', (req, res) => {
     companyId: req.body?.companyId,
     roleId: req.body?.roleId,
     customName: req.body?.customName,
+    trackId: req.body?.trackId,
   })
   res.json({ ...chosen, user: publicUser(findUserById(user.id)) })
 })

@@ -1,15 +1,20 @@
+import { isDemo } from './settings.js'
+
 /**
- * Admin access.
+ * Open access: every phase and every level, without earning it.
  *
- * An admin is an account whose email is listed in KNACK_ADMIN_EMAILS (comma
- * separated, in server/.env). An admin can open every phase and every level
- * without earning it: all five interview rounds are open and need no mock first,
+ * Two ways in:
+ *  - an admin account, one whose email is listed in KNACK_ADMIN_EMAILS (comma
+ *    separated, in server/.env);
+ *  - demo mode, a machine-wide switch (see settings.js) that opens everything
+ *    for every account, so the journey can be shown end to end.
+ *
+ * With open access all five interview rounds are open and need no mock first,
  * any internship level (5 to 30) can be played, and the career can be moved to
- * any phase.
+ * any phase. The scoring is unchanged.
  *
- * It is an environment setting and not a column on purpose. Nothing a request
- * carries can make an account an admin, so there is no route to protect, and the
- * list lives with the other machine-local settings in .env.
+ * Neither is a column on purpose. Nothing a request carries can make one
+ * account an admin, and demo mode is a property of the machine, not the user.
  */
 export const adminEmails = () =>
   (process.env.KNACK_ADMIN_EMAILS || '')
@@ -17,10 +22,16 @@ export const adminEmails = () =>
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean)
 
-export const isAdmin = (user) => !!user?.email && adminEmails().includes(String(user.email).toLowerCase())
+const listed = (user) => !!user?.email && adminEmails().includes(String(user.email).toLowerCase())
 
-/** Express guard for admin-only routes. */
+/** True when this account has every phase and level open. */
+export const isAdmin = (user) => !!user && (listed(user) || isDemo())
+
+/** Why the account has open access, for the label the client shows. */
+export const accessMode = (user) => (listed(user) ? 'admin' : user && isDemo() ? 'demo' : null)
+
+/** Express guard for open-access-only routes. */
 export function requireAdmin(req, res, next) {
-  if (!isAdmin(req.user)) return res.status(403).json({ error: 'This is for admin accounts only.' })
+  if (!isAdmin(req.user)) return res.status(403).json({ error: 'This needs demo mode or an admin account.' })
   next()
 }

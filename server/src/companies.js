@@ -19,6 +19,8 @@
  *  - Everyone the trainee meets at any of these companies is fictional.
  */
 
+import { researchFor } from './research.js'
+
 /* ------------------------------------------------------------- the data --- */
 
 const COMPANY_DATA = [
@@ -439,6 +441,7 @@ export const companySummary = (c) => ({
   employees: c.employees,
   employeesLabel: employeesLabel(c.employees),
   revenue: c.revenue,
+  researched: !!researchFor(c.id),
 })
 
 /** The whole profile, with openings worked out for the roles on offer. */
@@ -450,6 +453,9 @@ export const companyProfile = (c, roles) => ({
   culture: c.culture,
   hiring: { process: c.process, focus: c.focus, tips: c.tips },
   openings: openingsFor(c, roles),
+  // Infosys and TCS carry a full research profile: history, values, how they run
+  // a discussion, their interview questions and their fresher tracks and pay.
+  research: researchFor(c.id),
   disclaimer: c.real
     ? 'Headcount and revenue are rounded and change every quarter. The hiring process is typical, not guaranteed. Openings below are simulated for this exercise and are not live job listings, so check the company\'s careers page for real vacancies. The people you meet here are fictional.'
     : 'This company is invented for the exercise. Every figure, opening and person is fictional.',

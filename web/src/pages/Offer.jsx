@@ -72,7 +72,7 @@ function Review({ offer, review }) {
 
 /* ---------------------------------------------------------------- offer -- */
 
-function Terms({ offer }) {
+function Terms({ offer, track = null }) {
   const reduced = useReducedMotion()
 
   return (
@@ -96,6 +96,12 @@ function Terms({ offer }) {
       >
         <p className="stat text-[42px] font-bold leading-none text-ember">{offer.total.toFixed(1)}</p>
         <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-faint">Total CTC, LPA</p>
+        {track && (
+          <p className="mx-auto mt-3 max-w-sm text-[12.5px] leading-relaxed text-dim">
+            The {track.title} track pays {track.min}–{track.max} LPA at {track.company}. Your review decided
+            where in that range you landed.
+          </p>
+        )}
       </motion.div>
 
       <dl className="space-y-2 text-[13.5px]">
@@ -406,7 +412,7 @@ export function Offer() {
             {error ?? 'Finish the internship first.'}
           </p>
           <Button as={Link} to="/career" variant="quiet" className="mt-4">
-            Back to your career
+            Back to your journey
           </Button>
         </Card>
       </Page>
@@ -460,7 +466,7 @@ export function Offer() {
       </PageHead>
 
       <Review offer={offer} review={data.review} />
-      <Terms offer={offer} />
+      <Terms offer={offer} track={data.track} />
 
       {offer.rounds.length > 0 && (
         <>

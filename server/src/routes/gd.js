@@ -7,6 +7,7 @@ import { GD_PANEL, publicPanel, roomMood, pressureFor } from '../gdRoom.js'
 import { recordStat } from '../personalise.js'
 import { TOPICS, pickTopic, ROOM } from '../topics.js'
 import { profileBrief } from '../profile.js'
+import { companyTopic, gdNoteFor, rubricCheck } from '../research.js'
 import { clearGd, GD_PASS, careerState } from '../career.js'
 import { applyAttributeDeltas, getAttributes } from '../attributes.js'
 import { award, checkStateBadges } from '../badges.js'
@@ -50,9 +51,13 @@ const runsStmt = db.prepare(
 )
 const bestStmt = db.prepare('SELECT MAX(score) AS best, COUNT(*) AS runs FROM gd_runs WHERE userId = ?')
 
+/** The company's discussion format and rubric, when the research covers it. */
+const noteFor = (user) => gdNoteFor(user.simCompanyId, user.simCompany)
+
 gdRouter.get('/', (req, res) => {
   const b = bestStmt.get(req.user.id)
   res.json({
+    company: noteFor(req.user),
     panel: publicPanel(),
     pressure: pressureFor(getAttributes(req.user.id)),
     best: b.best ?? null,
@@ -95,10 +100,13 @@ gdRouter.post('/start', async (req, res, next) => {
     // motion is a rehearsal, not a discussion. Category rotates first, so five
     // runs give five different kinds of argument.
     const seen = recentTopics.all(user.id).map((r) => r.topic)
-    const chosen = pickTopic(
-      topicCount.get(user.id).n,
-      TOPICS.filter((t) => seen.includes(t.text)).map((t) => t.id)
-    )
+    // A trainee aiming at Infosys or TCS argues that company's topics first.
+    const chosen =
+      companyTopic(user.simCompanyId, topicCount.get(user.id).n, seen) ??
+      pickTopic(
+        topicCount.get(user.id).n,
+        TOPICS.filter((t) => seen.includes(t.text)).map((t) => t.id)
+      )
     const topic = chosen.text
 
     // The panel meets the trainee where their attributes say they are.
@@ -136,6 +144,7 @@ gdRouter.post('/start', async (req, res, next) => {
       frame: chosen.frame,
       category: chosen.category,
       room: ROOM,
+      company: noteFor(user),
       practice,
       panel: publicPanel(),
       pressure,
@@ -261,7 +270,9 @@ gdRouter.post('/finish', async (req, res, next) => {
       transcript: run.transcript,
       contributions: run.contributions,
       profile: profileBrief(before),
+      rubric: noteFor(before),
     })
+    const rubric = rubricCheck(before.simCompanyId, run)
 
     /*
      * Practice keeps the feedback and drops everything else.
@@ -368,6 +379,8 @@ gdRouter.post('/finish', async (req, res, next) => {
       transcript: run.transcript,
       contributions: run.contributions,
       mood: roomMood({ transcript: run.transcript, traineeName: before.name?.split(' ')[0] }),
+      company: noteFor(before),
+      rubric,
 
       source: debrief.source,
       offlineNote: debrief.offlineNote ?? null,

@@ -2,6 +2,8 @@ import { db, safeParse } from './db.js'
 import { rawAttributes, ATTRIBUTE_KEYS } from './attributes.js'
 import { listCharacters } from './characters.js'
 import { companyFor, roleFor } from './career.js'
+import { trackFor } from './research.js'
+import { heuristicReview } from './fallback.js'
 
 /**
  * The offer, and the argument about it.
@@ -127,7 +129,17 @@ export function buildOffer(user) {
 
   const multiplier = Math.max(0.78, Math.min(1.35, 1 + attrFactor * 0.55 + levelFactor + peopleFactor))
 
-  const total = round1(base * multiplier)
+  /*
+   * A company that hires freshers into named tracks (Infosys, TCS) pays inside
+   * that track's band, not on a sliding scale. Performance decides where in
+   * the band the number lands: the floor at the lowest multiplier, the top of
+   * the band at the highest.
+   */
+  const track = trackFor(user.simCompanyId, roleId, user.simTrack)
+  const inBand = (multiplier - 0.78) / (1.35 - 0.78)
+  const total = track
+    ? round1(track.ctc.min + (track.ctc.max - track.ctc.min) * inBand)
+    : round1(base * multiplier)
   const variable = round1(total * VARIABLE_SHARE[kindId])
   const fixed = round1(total - variable)
 
@@ -139,7 +151,7 @@ export function buildOffer(user) {
     company: user.simCompany ?? companyFor('product').name,
     // The first rung of the ladder the trainee lands on, so the letter and the
     // grade they are given on accepting it are the same title.
-    title: LADDERS[roleId]?.[0]?.name ?? TITLES[roleId] ?? 'Engineer',
+    title: track?.title ?? LADDERS[roleId]?.[0]?.name ?? TITLES[roleId] ?? 'Engineer',
     fixed,
     variable,
     joiningBonus: 0,
@@ -152,7 +164,13 @@ export function buildOffer(user) {
     // How much room the company actually has. The trainee never sees this; it
     // is what makes a negotiation a negotiation rather than a dice roll.
     headroom: round1(Math.max(0.3, total * (review.meanAttribute >= 65 ? 0.14 : 0.07))),
-    band: { base, multiplier: Math.round(multiplier * 100) / 100, kindId, roleId },
+    band: {
+      base: track ? track.ctc.min : base,
+      multiplier: Math.round(multiplier * 100) / 100,
+      kindId,
+      roleId,
+      track: track ? { id: track.id, title: track.title, min: track.ctc.min, max: track.ctc.max } : null,
+    },
   }
 }
 
@@ -351,7 +369,15 @@ export const LADDERS = {
   ],
 }
 
-export const ladderFor = (user) => LADDERS[user?.simRole] ?? LADDERS.swe
+/**
+ * The ladder this trainee climbs. A fresher hired into a named track starts at
+ * that track's title, so the offer letter and the first grade agree.
+ */
+export function ladderFor(user) {
+  const ladder = LADDERS[user?.simRole] ?? LADDERS.swe
+  const track = trackFor(user?.simCompanyId, user?.simRole ?? 'swe', user?.simTrack)
+  return track ? [{ ...ladder[0], name: track.title }, ...ladder.slice(1)] : ladder
+}
 
 /** Kept as an export because older callers reference it. */
 export const GRADES = LADDERS.swe
@@ -404,4 +430,28 @@ export function promote(user) {
   const ctc = round1((user.ctc ?? 6) * 1.22)
   promoteStmt.run(idx, grade.name, ctc, user.id)
   return { grade: grade.name, ctc, from: check.grade.name }
+}
+
+/* --------------------------------------------------------- demo shortcut -- */
+
+const setFulltimeStmt = db.prepare(
+  `UPDATE users SET phase = 'fulltime', jobTitle = @jobTitle, ctc = @ctc,
+                    gradeIndex = 0, levelsSinceHire = 0
+   WHERE id = @id`
+)
+
+/**
+ * Demo and admin only: write the offer from the trainee's real numbers and
+ * accept it, so Full-Time can be opened without sitting through the offer
+ * screen first. The review is the rule-based one, so this never waits on a
+ * model.
+ */
+export function acceptOfferNow(user) {
+  const built = buildOffer(user)
+  const written = heuristicReview(built.review)
+  createOffer(user, built, written)
+  const final = decideOffer(user.id, true)
+  const grade = gradeAt(0, user)
+  setFulltimeStmt.run({ id: user.id, jobTitle: grade.name, ctc: final.total })
+  return { offer: final, grade: grade.name }
 }

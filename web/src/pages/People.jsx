@@ -289,7 +289,7 @@ export function People() {
           body="Your team is created the day you join the company. Clear the group discussion and the interview rounds first."
           action={
             <Button as={Link} to="/career">
-              See your career <IconArrowRight size={16} />
+              See your journey <IconArrowRight size={16} />
             </Button>
           }
         />

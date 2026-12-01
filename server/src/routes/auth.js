@@ -11,6 +11,9 @@ import {
   verifyPassword,
 } from '../auth.js'
 import { FIELDS, CONFIDENCE_FIELD, MAX_FOCUS_AREAS, validateProfile } from '../profile.js'
+import { isDemo } from '../settings.js'
+import { chooseCompany } from '../career.js'
+import { seedAttributes } from '../attributes.js'
 import { fetchProfile, profileForPrompt, GitHubError } from '../github.js'
 import { summarisePortfolio, summariseResume } from '../ai.js'
 import {
@@ -114,7 +117,51 @@ authRouter.post('/logout', (req, res) => {
 /* ----------------------------------------------------- GET /api/auth/me -- */
 
 authRouter.get('/me', (req, res) => {
-  res.json({ user: publicUser(req.user) })
+  // `demo` tells the signed-out landing page whether to offer the demo button.
+  res.json({ user: publicUser(req.user), demo: isDemo() })
+})
+
+/* ---------------------------------------------------- POST /api/auth/demo */
+
+/**
+ * One click into a ready-made account, for showing the app.
+ *
+ * Only while demo mode is on. The account is onboarded as a final-year ISE
+ * student aiming at a software role, has Infosys (Systems Engineer track)
+ * chosen, and has no password, so the only way in is this button. It is the
+ * same account every time, so whatever was shown last is still there; the
+ * phase can be moved from the Journey page.
+ */
+const DEMO_EMAIL = 'demo@knack.local'
+
+authRouter.post('/demo', (req, res) => {
+  if (!isDemo()) return res.status(403).json({ error: 'Demo mode is off on this machine.' })
+
+  let user = findUserByEmail(DEMO_EMAIL)
+  if (!user) {
+    const info = db
+      .prepare(
+        `INSERT INTO users (email, passwordHash, name, createdAt, yearOfStudy, branch, targetRole,
+                            experience, workSetting, confidence, focusAreas, onboardedAt, isDemo)
+         VALUES (@email, NULL, @name, @now, 'final', 'ise', 'swe', 'intern', 'service',
+                 @confidence, @focusAreas, @now, 1)`
+      )
+      .run({
+        email: DEMO_EMAIL,
+        name: 'Demo Student',
+        now: new Date().toISOString(),
+        confidence: JSON.stringify(Object.fromEntries(CONFIDENCE_FIELD.tracks.map((t) => [t.id, 3]))),
+        focusAreas: JSON.stringify(['speaking', 'seniors', 'badnews']),
+      })
+    user = findUserById(info.lastInsertRowid)
+    seedAttributes(user)
+    chooseCompany(user, { companyId: 'infosys', roleId: 'swe', trackId: 'se' })
+    user = findUserById(user.id)
+  }
+
+  const { token, expires } = createSession(user.id)
+  res.cookie(SESSION_COOKIE, token, cookieOptions(expires))
+  res.json({ user: publicUser(user) })
 })
 
 /* -------------------------------------------- GET /api/auth/onboarding --- */

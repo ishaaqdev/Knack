@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { Card, Page, PageHead, Pill, SectionLabel, Spinner } from '../components/primitives'
 import { Avatar } from '../components/Avatar'
-import { IconArrowRight, IconBriefcase, IconSpeech } from '../components/Icons'
+import { IconArrowRight, IconBriefcase, IconQuest, IconSpeech } from '../components/Icons'
 import { relativeDate } from '../lib/ui'
 
 /**
@@ -80,9 +80,9 @@ export function Practice() {
 
   return (
     <Page className="pb-12">
-      <PageHead eyebrow="No score, no pressure" title="Practice">
-        The same panel and the same interviewer as the real thing, with nothing
-        riding on it. You get the full debrief — no XP, no attribute changes, no rounds unlocked.
+      <PageHead eyebrow="Nothing at stake" title="Practice">
+        The same panel and the same interviewer as the journey, with nothing riding on it: a full debrief, but no
+        attribute changes and no steps unlocked. Plus short daily drills.
       </PageHead>
 
       <div className="space-y-3">
@@ -106,6 +106,15 @@ export function Practice() {
           title="Mock interview"
           blurb="Any of the five rounds, on demand. Questions come from your resume where you have one — and here you can sit round four before you have earned it."
           meta={iv ? `${iv.maxLevel} rounds · ${iv.questionsPerRound} questions each · ${iv.role}` : null}
+        />
+
+        <Mode
+          index={2}
+          to="/tracks"
+          icon={IconQuest}
+          title="Two-minute skill drills"
+          blurb="One short workplace scenario at a time, in three tracks: workplace communication, critical thinking and using AI well. These keep your daily streak."
+          meta="Scored 1 to 10, with feedback that remembers your last attempt"
         />
       </div>
 
@@ -158,7 +167,7 @@ export function Practice() {
         <p className="text-[13px] leading-relaxed text-dim">
           Want it to count? The same discussion and the same rounds sit inside{' '}
           <Link to="/career" className="text-ember-hi underline-offset-2 hover:underline">
-            your career
+            your journey
           </Link>
           , where clearing them moves you to the next phase.
         </p>

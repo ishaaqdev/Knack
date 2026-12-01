@@ -1,4 +1,4 @@
-import { isAdmin } from './admin.js'
+import { isAdmin, accessMode } from './admin.js'
 import Database from 'better-sqlite3'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -409,6 +409,8 @@ addColumn('users', 'lastReviewLevel', 'INTEGER NOT NULL DEFAULT 5')
 // Which real or fictional company the trainee is aiming at. simCompany stays the
 // display name (it can be renamed); this is the key into the company dataset.
 addColumn('users', 'simCompanyId', 'TEXT')
+addColumn('users', 'simTrack', 'TEXT')
+addColumn('users', 'isDemo', 'INTEGER DEFAULT 0')
 
 // Practice runs are kept, because the feedback is worth re-reading, but they
 // are marked so nothing downstream counts them.
@@ -482,12 +484,14 @@ export function publicUser(row) {
     focusAreas: safeParse(row.focusAreas, []),
     onboarded: !!row.onboardedAt,
     admin: isAdmin(row),
+    access: accessMode(row),
     sim: {
       phase: row.phase ?? 'gd',
       company: row.simCompany,
       companyId: row.simCompanyId,
       companyKind: row.simCompanyKind,
       role: row.simRole,
+      track: row.simTrack ?? null,
       joinedAt: row.joinedCompanyAt,
       internshipLevel: row.internshipLevel ?? 5,
       gdCleared: !!row.gdCleared,

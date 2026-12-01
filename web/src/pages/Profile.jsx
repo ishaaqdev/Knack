@@ -9,6 +9,7 @@ import { AttemptDetail } from '../components/AttemptDetail'
 import { Insight } from '../components/Insight'
 import { TrainingProfile } from '../components/TrainingProfile'
 import { OfflineCard } from '../components/OfflineCard'
+import { DemoCard } from '../components/DemoCard'
 import { ProfileEditor } from '../components/ProfileEditor'
 import { GithubSection } from '../components/GithubCard'
 import { ResumeSection } from '../components/ResumeCard'
@@ -333,7 +334,8 @@ export function Profile() {
         )}
       </section>
 
-      <section className="mt-8">
+      <section className="mt-8 space-y-8">
+        <DemoCard />
         <OfflineCard />
       </section>
 

@@ -19,7 +19,7 @@ import { RoomMood } from '../components/RoomMood'
 import { MicButton } from '../components/MicButton'
 import { Stars } from '../components/Stars'
 import { AttributeDeltas } from '../components/Attributes'
-import { IconArrowLeft, IconArrowRight, IconRefresh, IconSpeech } from '../components/Icons'
+import { IconArrowLeft, IconArrowRight, IconCheck, IconRefresh, IconSpeech } from '../components/Icons'
 import { cx, relativeDate, useReducedMotion } from '../lib/ui'
 
 /**
@@ -229,6 +229,17 @@ function Room({ run, trainee, onTurn, onFinish, busy, error, onOpen }) {
               <span className="font-bold text-ember-hi">{run.pressure.label} room.</span> {run.pressure.why}
             </p>
           )}
+
+          {run.company && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t-2 border-hair pt-3">
+              <span className="text-[11.5px] font-bold text-faint">{run.company.company} listens for</span>
+              {run.company.rubric.map((r) => (
+                <Pill key={r.name} dot={false}>
+                  {r.name}
+                </Pill>
+              ))}
+            </div>
+          )}
         </Card>
 
         {/* on a phone the mood sits above the conversation instead of beside it */}
@@ -359,7 +370,9 @@ function Room({ run, trainee, onTurn, onFinish, busy, error, onOpen }) {
               </Button>
             </div>
             <p className="mt-3 text-center text-[12px] leading-relaxed text-faint">
-              Staying quiet is a real choice here, and it is scored like one.
+              {run.beat >= run.totalBeats
+                ? 'Last turn. This is where the summary goes: what the room agreed, and what it did not.'
+                : 'Staying quiet is a real choice here, and it is scored like one.'}
             </p>
           </div>
         )}
@@ -369,6 +382,82 @@ function Room({ run, trainee, onTurn, onFinish, busy, error, onOpen }) {
         <RoomMood mood={mood} panel={run.panel} speaking={speaking} />
       </div>
     </div>
+  )
+}
+
+/* ------------------------------------------------ the company's format -- */
+
+/**
+ * How the company the trainee is aiming at runs its discussion, and what its
+ * evaluators listen for. Shown before the room opens, in short form inside it,
+ * and as a checklist in the debrief.
+ */
+function CompanyFormat({ note }) {
+  if (!note) return null
+  return (
+    <Card className="mb-5">
+      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ember">How {note.company} runs it</p>
+      <p className="mt-1.5 text-[13.5px] leading-relaxed text-dim">{note.format}</p>
+      {note.stages && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {note.stages.map((s) => (
+            <div key={s.name} className="rounded-tile border-2 border-hair bg-black/20 px-3 py-2">
+              <p className="stat text-[17px] font-bold leading-none text-ember-hi">
+                {s.minutes}
+                <span className="ml-0.5 text-[10.5px] font-semibold text-faint">min</span>
+              </p>
+              <p className="mt-1 text-[12px] font-bold">{s.name}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-4 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-faint">What they listen for</p>
+      <ul className="mt-2 space-y-1.5">
+        {note.rubric.map((r) => (
+          <li key={r.name} className="text-[13px] leading-relaxed text-dim">
+            <span className="font-bold text-text">{r.name}. </span>
+            {r.what}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[12.5px] font-semibold leading-relaxed text-ember-hi">{note.penalty}</p>
+    </Card>
+  )
+}
+
+function RubricCheck({ note, rubric }) {
+  if (!note || !rubric?.length) return null
+  const met = rubric.filter((r) => r.met).length
+  return (
+    <Card className="mt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-faint">Against {note.company}’s rubric</p>
+        <span className="stat text-[14px] font-bold text-ember-hi">
+          {met} of {rubric.length}
+        </span>
+      </div>
+      <ul className="mt-3 space-y-2.5">
+        {rubric.map((r) => (
+          <li key={r.name} className="flex gap-3">
+            <span
+              className={cx(
+                'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold',
+                r.met ? 'bg-ember text-[#160c05]' : 'border-2 border-line text-faint'
+              )}
+            >
+              {r.met ? <IconCheck size={12} /> : ''}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[13.5px] font-bold">{r.name}</span>
+              <span className="block text-[12.5px] leading-relaxed text-dim">{r.note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
+        A quick read of the words you used, not a second score. The score above is the assessor’s.
+      </p>
+    </Card>
   )
 }
 
@@ -450,6 +539,8 @@ function Debrief({ result, onAgain, onNext }) {
         {result.offlineNote && <p className="text-[11.5px] leading-relaxed text-faint">{result.offlineNote}</p>}
       </Card>
 
+      <RubricCheck note={result.company} rubric={result.rubric} />
+
       <AttributeDeltas moved={result.attributes} />
 
       {result.badges?.length > 0 && (
@@ -475,7 +566,7 @@ function Debrief({ result, onAgain, onNext }) {
           </Button>
         )}
         <Button variant="ghost" size="lg" className="w-full" onClick={() => onNext('/career')}>
-          Back to your career
+          Back to your journey
         </Button>
       </div>
     </>
@@ -616,7 +707,7 @@ export function GroupDiscussion() {
         />
       ) : (
         <>
-          <PageHead eyebrow={practice ? 'Practice · nothing at stake' : 'Phase one'} title="Group discussion">
+          <PageHead eyebrow={practice ? 'Practice · nothing at stake' : 'Step 1 of 6'} title="Group discussion">
             Five candidates, one motion, five exchanges. You decide when to speak, and being the loudest is not how
             this is scored.
           </PageHead>
@@ -640,6 +731,8 @@ export function GroupDiscussion() {
               )}
             </Card>
           )}
+
+          <CompanyFormat note={state?.company} />
 
           <SectionLabel>Who is in the room</SectionLabel>
           <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">

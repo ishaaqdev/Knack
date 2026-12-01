@@ -20,6 +20,13 @@ import { applyAttributeDeltas, getAttributes } from '../attributes.js'
 import { recordInteraction, listCharacters } from '../characters.js'
 import { award, checkStateBadges } from '../badges.js'
 import { levelFor } from '../gamification.js'
+import { trackFor } from '../research.js'
+
+/** The fresher track the offer is paid inside, when the company hires into tracks. */
+const trackOf = (user) => {
+  const t = trackFor(user.simCompanyId, user.simRole, user.simTrack)
+  return t ? { title: t.title, min: t.ctc.min, max: t.ctc.max, company: user.simCompany } : null
+}
 
 export const offerRouter = Router()
 
@@ -80,6 +87,7 @@ offerRouter.get('/', async (req, res, next) => {
       maxRounds: MAX_ROUNDS,
       roundsUsed: offer.rounds.length,
       review: performanceReview(user),
+      track: trackOf(user),
     })
   } catch (err) {
     next(err)

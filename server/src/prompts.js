@@ -575,7 +575,7 @@ Reply with ONLY this JSON object and nothing else:
  * interview at two model calls and lets the grader see the answers as a set —
  * the same story told twice is only visible from there.
  */
-export function interviewDebriefPrompt({ round, role, profile, resume, portfolio, pairs }) {
+export function interviewDebriefPrompt({ round, role, profile, resume, portfolio, pairs, hr = null }) {
   const transcript = pairs
     .map(
       (p, i) => `Q${i + 1}: ${p.question}
@@ -592,7 +592,10 @@ ${dossier({ profile, resume, portfolio })}
 
 ROUND ${round.level} of 5 — ${round.name.toUpperCase()}
 This round tests: ${round.focus}.
-
+${hr ? `
+THE COMPANY
+${hr.company}'s interviewers look for ${hr.looksFor}. They expect ${hr.expects.charAt(0).toLowerCase()}${hr.expects.slice(1)} Credit an answer that does this and say so when one does not.
+` : ''}
 TRANSCRIPT
 ${transcript}
 
@@ -727,7 +730,7 @@ Reply with ONLY this JSON object and nothing else:
  * The debrief. Judged on the things a GD actually tests, which are mostly not
  * "did they talk a lot".
  */
-export function gdEvaluationPrompt({ topic, frame, transcript, contributions, profile }) {
+export function gdEvaluationPrompt({ topic, frame, transcript, contributions, profile, rubric = null }) {
   const said = transcript.map((t) => `${t.speaker}: ${t.text}`).join('\n')
   const mine = contributions.length
     ? contributions.map((c, i) => `${i + 1}. (after ${c.after} other turns) "${c.text}"`).join('\n')
@@ -750,7 +753,16 @@ ${mine}
 Assess them on: when they entered, whether they added anything new, whether they
 built on others, whether they disagreed without being rude, clarity, and whether
 they helped the group reach anywhere.
-
+${
+  rubric
+    ? `
+THE COMPANY: this is practice for ${rubric.company}, whose evaluators listen for:
+${rubric.rubric.map((r) => `- ${r.name}: ${r.what}`).join('\n')}
+${rubric.penalty}
+Weigh these in the five scores and name the one they did best and the one they missed.
+`
+    : ''
+}
 SCORING, on each of these, 0-100
 - communication: clarity and structure of what they actually said
 - confidence: entering without being invited, holding a position under challenge

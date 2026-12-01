@@ -7,19 +7,10 @@ import { IconArrowRight } from './Icons'
 import { cx } from '../lib/ui'
 
 /**
- * Admin controls. The server only honours these for an account listed in
- * KNACK_ADMIN_EMAILS, so showing them to anyone else would be a dead button;
- * callers render this only when the server says the account is an admin.
+ * Open-access controls, shown in demo mode or to an admin account (one listed
+ * in KNACK_ADMIN_EMAILS). The server refuses these for anyone else, so callers
+ * render this only when the server says the account has open access.
  */
-
-const PHASES = [
-  ['gd', 'Group discussion'],
-  ['interview', 'Interview'],
-  ['joining', 'Joining'],
-  ['internship', 'Internship'],
-  ['offer', 'The offer'],
-  ['fulltime', 'Full-time'],
-]
 
 const bandOf = (bands, level) => bands?.find((b) => level >= b.from && level <= b.to)
 
@@ -71,34 +62,19 @@ export function AdminPanel({ career, onChanged }) {
   }
 
   return (
-    <Card hot className="mb-5">
+    <Card className="mt-5 mb-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ember">Admin</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ember">
+          {career.access === 'admin' ? 'Admin' : 'Demo mode'} · pick an internship level
+        </p>
         <Pill active>Everything open</Pill>
       </div>
       <p className="mt-2 text-[13px] leading-relaxed text-dim">
-        All five interview rounds are open with no mock first, every internship level can be played, and the career can
-        be moved to any phase. Nothing you have earned is deleted when you move.
+        Every interview round is open with no mock first, and any of the 26 internship levels can be played. Use the strip
+        at the top to move between steps; nothing you have earned is deleted when you move.
       </p>
 
-      <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">Go to phase</p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {PHASES.map(([id, name]) => (
-          <Button
-            key={id}
-            variant={career.phase === id ? 'primary' : 'quiet'}
-            size="sm"
-            disabled={busy !== null}
-            onClick={() => jump(id)}
-          >
-            {busy === id ? <Spinner size={14} /> : null}
-            {name}
-          </Button>
-        ))}
-      </div>
-
-      <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">Internship level</p>
-      <div className="mt-2">
+      <div className="mt-4">
         <LevelChips value={level} onChange={setLevel} bands={career.bands} />
       </div>
       {band && (

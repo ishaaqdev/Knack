@@ -5,6 +5,8 @@ export const useKnack = create((set, get) => ({
   user: null,
   loading: true,
   error: null,
+  /** Demo mode on this machine: every phase and level open, and a one-click demo account. */
+  demo: false,
 
   /** In-flight level and its result — kept in memory so Quest → Feedback needs
    *  no round trip. A hard refresh on /feedback drops these and redirects. */
@@ -18,7 +20,8 @@ export const useKnack = create((set, get) => ({
    */
   async load() {
     try {
-      const { user } = await api.me()
+      const { user, demo } = await api.me()
+      set({ demo: !!demo })
       if (!user) {
         set({ user: null, loading: false, error: null })
         return null
@@ -44,6 +47,11 @@ export const useKnack = create((set, get) => ({
 
   async login(body) {
     await api.login(body)
+    return get().load()
+  },
+
+  async demoLogin() {
+    await api.demo()
     return get().load()
   },
 

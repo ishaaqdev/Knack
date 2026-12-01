@@ -44,6 +44,7 @@ export const api = {
   signup: (body) => req('/auth/signup', { method: 'POST', body }),
   login: (body) => req('/auth/login', { method: 'POST', body }),
   logout: () => req('/auth/logout', { method: 'POST' }),
+  demo: () => req('/auth/demo', { method: 'POST' }),
   onboardingOptions: () => req('/auth/onboarding'),
   submitOnboarding: (body) => req('/auth/onboarding', { method: 'POST', body }),
   linkGithub: (username) => req('/auth/github', { method: 'POST', body: { username } }),
@@ -79,8 +80,8 @@ export const api = {
 
   // career simulation
   career: () => req('/career'),
-  chooseCompany: (companyId, roleId, customName) =>
-    req('/career/company', { method: 'POST', body: { companyId, roleId, customName } }),
+  chooseCompany: (companyId, roleId, customName, trackId) =>
+    req('/career/company', { method: 'POST', body: { companyId, roleId, customName, trackId } }),
   joinCompany: () => req('/career/join', { method: 'POST' }),
   people: () => req('/career/people'),
   person: (id) => req(`/career/people/${id}`),
@@ -125,6 +126,7 @@ export const api = {
   finishMock: (runId) => req('/mock/finish', { method: 'POST', body: { runId } }),
   settings: () => req('/settings'),
   setOffline: (offline) => req('/settings/offline', { method: 'POST', body: { offline } }),
+  setDemo: (demo) => req('/settings/demo', { method: 'POST', body: { demo } }),
 
   history: ({ trackId = 'all', limit = 50, offset = 0 } = {}) =>
     req(`/history?trackId=${encodeURIComponent(trackId)}&limit=${limit}&offset=${offset}`),

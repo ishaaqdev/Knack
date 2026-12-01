@@ -1,5 +1,7 @@
 import { db } from './db.js'
-import { isAdmin } from './admin.js'
+import { isAdmin, accessMode } from './admin.js'
+import { tracksFor, trackFor } from './research.js'
+import { acceptOfferNow } from './offer.js'
 import { seedCast, listCharacters } from './characters.js'
 import { award } from './badges.js'
 import { weakest, tierFor, ATTRIBUTES } from './attributes.js'
@@ -92,7 +94,7 @@ export const roleFor = (id) => ROLES.find((r) => r.id === id) ?? ROLES[0]
 const setPhase = db.prepare('UPDATE users SET phase = ? WHERE id = ?')
 const setCompany = db.prepare(
   `UPDATE users SET simCompany = @simCompany, simCompanyKind = @simCompanyKind,
-                    simCompanyId = @simCompanyId, simRole = @simRole WHERE id = @id`
+                    simCompanyId = @simCompanyId, simRole = @simRole, simTrack = @simTrack WHERE id = @id`
 )
 const setJoined = db.prepare(
   'UPDATE users SET joinedCompanyAt = ?, internshipLevel = ?, phase = ? WHERE id = ?'
@@ -101,6 +103,11 @@ const setGdCleared = db.prepare('UPDATE users SET gdCleared = 1, phase = ? WHERE
 const bumpInternship = db.prepare('UPDATE users SET internshipLevel = ? WHERE id = ?')
 
 const gdBest = db.prepare('SELECT MAX(score) AS best, COUNT(*) AS runs FROM gd_runs WHERE userId = ?')
+
+const withdrawStmt = db.prepare(
+  "UPDATE offers SET status = 'withdrawn', decidedAt = ? WHERE userId = ? AND status IN ('open','negotiating')"
+)
+const withdrawOpenOffers = (userId) => withdrawStmt.run(new Date().toISOString(), userId)
 
 export const GD_PASS = 6
 
@@ -113,6 +120,7 @@ export function careerState(user) {
   return {
     phase,
     admin: isAdmin(user),
+    access: accessMode(user),
     phaseIndex: phaseIndex(phase),
     phases: PHASES.map((p, i) => ({
       ...p,
@@ -123,6 +131,8 @@ export function careerState(user) {
       ? { id: user.simCompanyId ?? null, name: user.simCompany, kind: user.simCompanyKind }
       : null,
     role: user.simRole ? roleFor(user.simRole) : null,
+    track: trackFor(user.simCompanyId, user.simRole, user.simTrack),
+    tracks: user.simCompanyId ? tracksFor(user.simCompanyId, user.simRole) : [],
     gd: { best: gd.best ?? null, runs: gd.runs, cleared: !!user.gdCleared, pass: GD_PASS },
     interview: { cleared: iv.cleared, rounds: iv.maxLevel, unlocked: iv.unlocked },
     internship: {
@@ -140,9 +150,14 @@ export function careerState(user) {
 }
 
 /** Chooses the company and role. Only meaningful before joining. */
-export function chooseCompany(user, { companyId, roleId, customName }) {
+export function chooseCompany(user, { companyId, roleId, customName, trackId }) {
   const c = companyFor(companyId)
   const r = roleFor(roleId)
+
+  // A company that hires into named tracks needs one picked. The entry track
+  // is the default, because that is where most campus hires start.
+  const tracks = tracksFor(c.id, r.id)
+  const track = tracks.length ? (trackFor(c.id, r.id, trackId) ?? tracks[0]) : null
 
   // The trainee may name an invented company themselves. The kind still comes
   // from the preset, because that is what decides how formal the room is and who
@@ -151,14 +166,18 @@ export function chooseCompany(user, { companyId, roleId, customName }) {
   // fictional company wearing a real one's numbers.
   const name = c.real ? c.name : String(customName ?? '').trim().slice(0, 40) || c.name
 
+  // An offer written for the old target no longer applies to the new one.
+  withdrawOpenOffers(user.id)
+
   setCompany.run({
     id: user.id,
     simCompany: name,
     simCompanyKind: c.kind,
     simCompanyId: c.id,
     simRole: r.id,
+    simTrack: track?.id ?? null,
   })
-  return { company: { ...c, name }, role: r }
+  return { company: { ...c, name }, role: r, track }
 }
 
 /** GD cleared: opens the interview phase. Never demotes. */
@@ -208,9 +227,6 @@ export function joinCompany(user) {
 export function adminJump(user, phase, level) {
   if (!PHASE_IDS.includes(phase)) throw Object.assign(new Error(`There is no phase called ${phase}.`), { status: 400 })
   const at = phaseIndex(phase)
-  if (phase === 'fulltime' && !user.jobTitle) {
-    throw Object.assign(new Error('Full-time needs an accepted offer. Jump to The Offer and accept it first.'), { status: 409 })
-  }
 
   db.transaction(() => {
     if (at >= 1) db.prepare('UPDATE users SET gdCleared = 1 WHERE id = ?').run(user.id)
@@ -219,6 +235,12 @@ export function adminJump(user, phase, level) {
       if (!user.simCompany) chooseCompany(user, { companyId: DEFAULT_COMPANY_ID, roleId: user.targetRole })
     }
     if (at === 2) db.prepare('UPDATE users SET joinedCompanyAt = NULL WHERE id = ?').run(user.id)
+    // Before the offer there is no offer and no job yet. Past runs and the
+    // accepted offer stay in the history; the current job title does not.
+    if (at < phaseIndex('offer')) withdrawOpenOffers(user.id)
+    if (at < phaseIndex('fulltime')) {
+      db.prepare('UPDATE users SET jobTitle = NULL, ctc = NULL, gradeIndex = 0, levelsSinceHire = 0 WHERE id = ?').run(user.id)
+    }
     if (at >= 3) {
       const joined = user.joinedCompanyAt ?? new Date().toISOString()
       const asked = Number(level)
@@ -233,6 +255,14 @@ export function adminJump(user, phase, level) {
     }
     setPhase.run(phase, user.id)
   })()
+
+  // Full-time needs an accepted offer. Rather than send the trainee round
+  // through the offer screen, write it from their numbers and accept it.
+  if (phase === 'fulltime' && !db.prepare('SELECT jobTitle FROM users WHERE id = ?').get(user.id)?.jobTitle) {
+    const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id)
+    db.prepare("UPDATE users SET phase = 'offer' WHERE id = ?").run(user.id)
+    acceptOfferNow({ ...fresh, phase: 'offer' })
+  }
 }
 
 /**

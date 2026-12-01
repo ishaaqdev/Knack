@@ -31,6 +31,8 @@ function AuthShell({ mode }) {
   const signup = useKnack((s) => s.signup)
   const login = useKnack((s) => s.login)
   const user = useKnack((s) => s.user)
+  const demo = useKnack((s) => s.demo)
+  const demoLogin = useKnack((s) => s.demoLogin)
   const navigate = useNavigate()
   const location = useLocation()
   const reduced = useReducedMotion()
@@ -42,6 +44,18 @@ function AuthShell({ mode }) {
   if (user) return <Navigate to={user.onboarded ? '/dashboard' : '/onboarding'} replace />
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  async function tryDemo() {
+    setBusy(true)
+    setError(null)
+    try {
+      await demoLogin()
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -82,7 +96,7 @@ function AuthShell({ mode }) {
         </motion.h1>
         <motion.p {...fade(0.1)} className="mt-2 text-[14px] leading-relaxed text-dim">
           {isSignup
-            ? 'Two minutes of setup, then scenarios written for where you actually are.'
+            ? 'Two minutes of setup, then a placement season written for where you actually are.'
             : 'Pick up where you left off.'}
         </motion.p>
 
@@ -138,6 +152,14 @@ function AuthShell({ mode }) {
             )}
           </Button>
         </motion.form>
+
+        {demo && (
+          <motion.div {...fade(0.2)} className="mt-3">
+            <Button type="button" variant="ghost" size="lg" className="w-full" onClick={tryDemo} disabled={busy}>
+              Try the demo instead
+            </Button>
+          </motion.div>
+        )}
 
         <motion.p {...fade(0.24)} className="mt-6 text-center text-[13px] text-dim">
           {isSignup ? 'Already have an account?' : 'New here?'}{' '}
