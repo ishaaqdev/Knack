@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}svg{display:block;width:1000px;height:auto}text{fill:#1a1a1a}</style></head><body>
+<!-- Values from docs/selection-simulation.txt, main scenario (1-day gap, L = 0.35), 2000 learners per policy.
+     Error bars are the 95% confidence half-widths printed there (0.002 and 0.02), drawn to scale. -->
+<svg viewBox="0 0 320 156" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif" font-size="7.2">
+<text x="83" y="9" text-anchor="middle" font-weight="700" font-size="7.6">(a) Mastered items served again</text>
+<text x="243" y="9" text-anchor="middle" font-weight="700" font-size="7.6">(b) Mean score on the fourth mock</text>
+<!-- panel a: 0..0.4 mapped to y 128..22 (265 units per 1.0) -->
+<g stroke="#d0d0d0" stroke-width=".4"><line x1="30" y1="101.5" x2="148" y2="101.5"/><line x1="30" y1="75" x2="148" y2="75"/><line x1="30" y1="48.5" x2="148" y2="48.5"/><line x1="30" y1="22" x2="148" y2="22"/></g>
+<line x1="30" y1="128" x2="148" y2="128" stroke="#333" stroke-width=".7"/><line x1="30" y1="20" x2="30" y2="128" stroke="#333" stroke-width=".7"/>
+<g text-anchor="end" font-size="6.8"><text x="27" y="130.5">0</text><text x="27" y="104">0.1</text><text x="27" y="77.5">0.2</text><text x="27" y="51">0.3</text><text x="27" y="24.5">0.4</text></g>
+<text transform="translate(8 75) rotate(-90)" text-anchor="middle" font-size="6.8">share of items served</text>
+<rect x="38" y="35.8" width="26" height="92.2" fill="#A6A6A6"/>
+<rect x="76" y="57.2" width="26" height="70.8" fill="#7F9CC7"/>
+<rect x="114" y="86.1" width="26" height="41.9" fill="#C55A11"/>
+<g stroke="#111" stroke-width=".6"><line x1="51" y1="35.3" x2="51" y2="36.3"/><line x1="89" y1="56.7" x2="89" y2="57.7"/><line x1="127" y1="85.6" x2="127" y2="86.6"/></g>
+<g text-anchor="middle" font-weight="700"><text x="51" y="32.5">0.348</text><text x="89" y="54">0.267</text><text x="127" y="83">0.158</text></g>
+<g text-anchor="middle"><text x="51" y="138">Random</text><text x="89" y="138">Unseen-first</text><text x="127" y="138">Knack</text></g>
+<!-- panel b: 0..9 mapped to y 128..22 (11.78 units per point) -->
+<g stroke="#d0d0d0" stroke-width=".4"><line x1="190" y1="92.7" x2="308" y2="92.7"/><line x1="190" y1="57.3" x2="308" y2="57.3"/><line x1="190" y1="22" x2="308" y2="22"/></g>
+<line x1="190" y1="128" x2="308" y2="128" stroke="#333" stroke-width=".7"/><line x1="190" y1="20" x2="190" y2="128" stroke="#333" stroke-width=".7"/>
+<g text-anchor="end" font-size="6.8"><text x="187" y="130.5">0</text><text x="187" y="95.2">3</text><text x="187" y="59.8">6</text><text x="187" y="24.5">9</text></g>
+<text transform="translate(170 75) rotate(-90)" text-anchor="middle" font-size="6.8">points out of 9</text>
+<rect x="198" y="40.4" width="26" height="87.6" fill="#A6A6A6"/>
+<rect x="236" y="41.2" width="26" height="86.8" fill="#7F9CC7"/>
+<rect x="274" y="41.9" width="26" height="86.1" fill="#C55A11"/>
+<g stroke="#111" stroke-width=".6"><line x1="211" y1="40.2" x2="211" y2="40.6"/><line x1="249" y1="41" x2="249" y2="41.4"/><line x1="287" y1="41.7" x2="287" y2="42.1"/></g>
+<g text-anchor="middle" font-weight="700"><text x="211" y="37.5">7.44</text><text x="249" y="38.3">7.37</text><text x="287" y="39">7.31</text></g>
+<g text-anchor="middle"><text x="211" y="138">Random</text><text x="249" y="138">Unseen-first</text><text x="287" y="138">Knack</text></g>
+<text x="160" y="152" text-anchor="middle" font-style="italic" font-size="6.8">2,000 synthetic learners per policy; 95% confidence half-widths are 0.002 in (a) and 0.02 in (b).</text>
+</svg></body></html>
